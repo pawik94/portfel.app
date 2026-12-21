@@ -12,8 +12,8 @@
 <meta name="apple-mobile-web-app-title" content="Portfel">
 <title>Portfel</title>
 <style>
-:root{--bg:#eceff3;--card:#fff;--tx:#18202c;--mu:#5d6878;--ac:#2b3a67;--ac2:#e8ebf5;--bd:#d9dee6;--bad:#b42318;--c1:#2b3a67;--c2:#1f8a7a;--c3:#c9822b;--c4:#8e5db5;--good:#15803d;--card2:#f4f6fa;--tile:#f6f8fc;--hi:rgba(255,255,255,.95);--sh:rgba(28,40,70,.12);--c5:#d0556a;--c6:#3d8ed4}
-@media(prefers-color-scheme:dark){:root{--bg:#10141b;--card:#1a212b;--tx:#e7ebf1;--mu:#9aa5b5;--ac:#9fb1f0;--ac2:#232c3d;--bd:#2a3340;--bad:#f97066;--c1:#9fb1f0;--c2:#4fc3b0;--c3:#f0b25e;--c4:#c39be6;--good:#4ade80;--card2:#161d26;--tile:#202935;--hi:rgba(255,255,255,.07);--sh:rgba(0,0,0,.5);--c5:#f08aa0;--c6:#7ab8f0}}
+:root{--bg:#eceff3;--card:#fff;--tx:#18202c;--mu:#5d6878;--ac:#2b3a67;--ac2:#e8ebf5;--bd:#d9dee6;--bad:#b42318;--c1:#2b3a67;--c2:#1f8a7a;--c3:#c9822b;--c4:#8e5db5;--good:#15803d;--card2:#f4f6fa;--tile:#f6f8fc;--hi:rgba(255,255,255,.95);--sh:rgba(28,40,70,.12);--c5:#d0556a;--c6:#3d8ed4;--buy:#15803d;--sell:#c0392b}
+@media(prefers-color-scheme:dark){:root{--bg:#10141b;--card:#1a212b;--tx:#e7ebf1;--mu:#9aa5b5;--ac:#9fb1f0;--ac2:#232c3d;--bd:#2a3340;--bad:#f97066;--c1:#9fb1f0;--c2:#4fc3b0;--c3:#f0b25e;--c4:#c39be6;--good:#4ade80;--card2:#161d26;--tile:#202935;--hi:rgba(255,255,255,.07);--sh:rgba(0,0,0,.5);--c5:#f08aa0;--c6:#7ab8f0;--buy:#1f9d55;--sell:#e0524a}}
 *{box-sizing:border-box}
 body{margin:0;font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--tx);padding:env(safe-area-inset-top) 0 calc(24px + env(safe-area-inset-bottom))}
 header{display:flex;align-items:center;justify-content:flex-start;gap:14px;padding:14px 16px 6px;max-width:720px;margin:0 auto}
@@ -85,6 +85,27 @@ label{font-size:13px;color:var(--mu)}
 .pl{align-items:center;text-align:center}
 .pn{justify-content:center}
 .card>.mu:first-child,.card>.big,.card>.big+.mu{text-align:center}
+button{min-height:44px;font-weight:600;letter-spacing:.1px;transition:transform .08s,box-shadow .12s,filter .12s}
+button:hover{filter:brightness(1.06)}
+button:active{transform:translateY(1px)}
+button:disabled{opacity:.5;cursor:default}
+button.buy{background:#15803d;background:linear-gradient(180deg,color-mix(in srgb,var(--buy) 80%,#fff),var(--buy));color:#fff;border:0}
+button.sell{background:#c0392b;background:linear-gradient(180deg,color-mix(in srgb,var(--sell) 80%,#fff),var(--sell));color:#fff;border:0}
+.ib{min-height:40px}.pl,.item,.kp button{min-height:0}
+.x{min-height:36px;width:42px;padding:0}
+input,select{min-height:44px;border-radius:10px}
+input:focus,select:focus{outline:none;border-color:var(--ac);box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 28%,transparent)}
+input[type=checkbox]{width:auto;min-height:0;margin:0 8px 0 0;accent-color:var(--ac)}
+.chk{display:flex;align-items:center;margin:4px 0 12px;font-size:14px;color:var(--tx)}
+header{position:sticky;top:0;z-index:20;background:var(--bg)}
+.shh{display:flex;justify-content:flex-end;padding:0 0 6px}
+.chip{display:inline-block;padding:1px 9px;border-radius:999px;font-size:12px;font-weight:700;margin-left:8px;vertical-align:1px}
+.chip.b{background:var(--buy);color:#fff}.chip.s{background:var(--sell);color:#fff}
+.chip.n{background:var(--tile);border:1px solid var(--bd);color:var(--mu);font-weight:600}
+.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:300;background:var(--bad);color:#fff;padding:11px 16px;border-radius:12px;font-size:14px;font-weight:600;box-shadow:0 8px 24px var(--sh);max-width:90vw;text-align:center;opacity:1;transition:opacity .35s}
+.toast.ok{background:var(--buy)}
+.toast.out{opacity:0}
+body.mo{overflow:hidden}
 </style>
 </head>
 <body>
@@ -111,7 +132,7 @@ const auth=getAuth(initializeApp(firebaseConfig));
 const db=getFirestore(auth.app);
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const num=s=>{const n=parseFloat(String(s).replace(/\s/g,"").replace(",","."));return isFinite(n)?n:NaN};
+const num=s=>{let t=String(s).replace(/\s/g,"");if(t.includes(",")&&t.includes("."))t=t.replace(/\./g,"");const n=parseFloat(t.replace(",","."));return isFinite(n)?n:NaN};
 const money=(v,c)=>{let r;try{r=new Intl.NumberFormat("pl-PL",{style:"currency",currency:c}).format(v)}catch(e){r=v.toFixed(2)+" "+c}return r.replace(/\s/g,"\u00a0")};
 
 let user=null,S={accounts:[],pf:[],tx:[],bonds:[],infl:[],ppk:{price:0,pdate:"",e:[]},dep:[],bdep:[]},tab="all",editId=null,err="",loginErr="",rates={PLN:1},quotes={},info="",unsub=null,booted=false;
@@ -141,9 +162,13 @@ async function loadRates(){
     catch(_){info="Brak kursów: nie udało się pobrać arkusza"}}
   render()}
 
-async function save(){modal=null;
-  try{await setDoc(doc(db,"data","state"),{accounts:S.accounts,pf:S.pf,tx:S.tx,bonds:S.bonds,infl:S.infl,ppk:S.ppk,dep:S.dep,bdep:S.bdep},{merge:true});err=""}
-  catch(e){err="Nie zapisano: "+e.code}
+const KEYS=["accounts","pf","tx","bonds","infl","ppk","dep","bdep"];let savedJ={};
+function toast(m,kind){const t=document.createElement("div");t.className="toast"+(kind==="ok"?" ok":"");t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.classList.add("out"),kind==="ok"?1400:3200);setTimeout(()=>t.remove(),kind==="ok"?1800:3600)}
+async function save(){modal=null;render();
+  const d={};for(const k of KEYS){if(JSON.stringify(S[k])!==savedJ[k])d[k]=S[k]}
+  if(!Object.keys(d).length)return;
+  try{await setDoc(doc(db,"data","state"),d,{merge:true});for(const k in d)savedJ[k]=JSON.stringify(d[k]);err="";toast("Zapisano","ok")}
+  catch(e){err="Nie zapisano: "+e.code;toast("Nie zapisano: "+e.code)}
   render()}
 
 function totals(){let t=0;const by={},miss=new Set();
@@ -212,7 +237,7 @@ function viewSav(){const tt=totals();
   return `<div class="card"><div class="mu">Wartość</div><div class="big">${money(tt.t,"PLN")}</div>${warn(tt)}</div><div class="card">${list}</div><button data-open="acc" style="width:100%">+ Dodaj konto</button>${modal==="acc"?sheet(form):""}`}
 
 const CURS=["PLN","EUR","USD","GBP","CHF","CZK","SEK","NOK","DKK","HUF","CAD","AUD","JPY"];
-let pid="all",txEdit=null;
+let pid="all",txEdit=null,txType="buy",fcPf="";
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const pct=v=>isFinite(v)?`<span class="nb ${v<0?"bad":v>0?"good":""}">${v>=0?"+":""}${(v*100).toFixed(2).replace(".",",")}&nbsp;%</span>`:"–";
 const sg=(v,c)=>`<span class="nb ${v<0?"bad":v>0?"good":""}">${v>0?"+":""}${money(v,c)}</span>`;
@@ -220,20 +245,21 @@ const fq=n=>String(Math.round(n*1e6)/1e6).replace(".",",");
 const TL={buy:"Zakup",sell:"Sprzedaż",div:"Dywidenda",fee:"Opłata"};
 
 let modal=null,ui={},txSym="",cpiKey="",depEdit=null,bdepEdit=null;
-const sheet=h=>`<div class="ov"><div class="sh"><div style="text-align:right"><button class="ghost" data-close>Zamknij</button></div>${h}</div></div>`;
+const sheet=h=>`<div class="ov"><div class="sh"><div class="shh"><button class="ghost x" data-close aria-label="Zamknij">✕</button></div>${h}</div></div>`;
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&modal){modal=null;editId=txEdit=bEdit=peEdit=depEdit=bdepEdit=null;render()}});
 const nm=x=>quotes[x]?quotes[x].name:x;
 const rt=c=>c==="PLN"?1:rates[c];
 function ccyOf(sym){const q=quotes[sym];if(!q||!(q.fx>0))return null;if(Math.abs(q.fx-1)<1e-9)return "PLN";for(const c in rates)if(c!=="PLN"&&Math.abs(rates[c]/q.fx-1)<0.003)return c;return null}
 const effFx=t=>{const f=t.fx>0?t.fx:1,m=(t.mg||0)/100;return t.type==="sell"?f*(1-m):f*(1+m)};
 
-function calc(p){const pos={};let fees=0,divs=0,buys=0,realized=0,first="",sold=0;
+function calc(p){const pos={},rmap={};let fees=0,divs=0,buys=0,realized=0,first="",sold=0;
   const txs=S.tx.filter(t=>t.pid===p.id).sort((a,b)=>a.date===b.date?(a.id<b.id?-1:1):(a.date<b.date?-1:1));
   for(const t of txs){
     if(!t.sym){fees+=t.amount||0;continue}
     const P=pos[t.sym]||(pos[t.sym]={sym:t.sym,qty:0,cost:0,costX:0});
     if(t.type==="buy"){const c=(t.tot>0?t.tot:t.qty*t.price*effFx(t))+(t.fee||0);P.qty+=t.qty;P.cost+=c;P.costX+=t.qty*t.price;buys+=c;if(!first||t.date<first)first=t.date;if(!P.first||t.date<P.first)P.first=t.date}
     else if(t.type==="sell"){const avg=P.qty>0?P.cost/P.qty:0,avgX=P.qty>0?P.costX/P.qty:0,pr=(t.tot>0?t.tot:t.qty*t.price*effFx(t))-(t.fee||0);
-      realized+=pr-t.qty*avg;sold+=pr;P.cost-=t.qty*avg;P.costX-=t.qty*avgX;P.qty-=t.qty}
+      realized+=pr-t.qty*avg;rmap[t.id]=pr-t.qty*avg;sold+=pr;P.cost-=t.qty*avg;P.costX-=t.qty*avgX;P.qty-=t.qty}
     else if(t.type==="div")divs+=t.amount||0;
     else if(t.type==="fee")fees+=t.amount||0}
   const open=[],miss=[],neg=[];let value=0,unreal=0;
@@ -245,27 +271,27 @@ function calc(p){const pos={};let fees=0,divs=0,buys=0,realized=0,first="",sold=
     open.push(P)}
   const gain=unreal+realized+divs-fees;
   const f=rates[p.cur]||open.map(x=>quotes[x.sym]&&quotes[x.sym].fx).find(v=>v>0);
-  return{open,miss,neg,value,unreal,realized,divs,fees,gain,buys,sold,first,ret:buys>0?gain/buys:NaN,f}}
+  return{open,miss,neg,value,unreal,realized,divs,fees,gain,buys,sold,first,ret:buys>0?gain/buys:NaN,f,cash:p.cash>0?p.cash:0,rmap}}
 
 function depTotal(){let dPLN=0,first="";for(const d of S.dep){dPLN+=d.cur==="PLN"?d.amount:d.amount*(d.fx>0?d.fx:1);if(!first||d.date<first)first=d.date}return{dPLN,first}}
 
-function stkEquity(){let valuePLN=0,buys=0,sold=0,divs=0,fees=0,gainP=0,baseP=0,first="";const miss=new Set();
+function stkEquity(){let valuePLN=0,gainP=0,baseP=0,first="";const miss=new Set();
   for(const p of S.pf){const c=calc(p);if(!c.f){miss.add(p.cur);continue}
-    valuePLN+=c.value*c.f;buys+=c.buys*c.f;sold+=c.sold*c.f;divs+=c.divs*c.f;fees+=c.fees*c.f;gainP+=c.gain*c.f;baseP+=c.buys*c.f;
+    valuePLN+=(c.value+c.cash)*c.f;gainP+=c.gain*c.f;baseP+=c.buys*c.f;
     if(c.first&&(!first||c.first<first))first=c.first}
   const D=depTotal();
   if(D.dPLN>0)return{valuePLN,gain:valuePLN-D.dPLN,base:D.dPLN,first:D.first,dep:true,miss:[...miss]};
   return{valuePLN,gain:gainP,base:baseP,first,dep:false,miss:[...miss]}}
 
 function stkTotals(){let pln=0;const by={};
-  for(const p of S.pf){const c=calc(p);if(!c.f)continue;pln+=c.value*c.f;by[p.owner]=(by[p.owner]||0)+c.value*c.f}
+  for(const p of S.pf){const c=calc(p);if(!c.f)continue;pln+=(c.value+c.cash)*c.f;by[p.owner]=(by[p.owner]||0)+(c.value+c.cash)*c.f}
   const e=stkEquity();return{pln,gain:e.gain,base:e.base,first:e.first,dep:e.dep,by,miss:e.miss}}
 
 function stkAll(){const e=stkEquity();let h="";
-  for(const p of S.pf){const c=calc(p);if(!c.f)continue;
-    h+=`<button class="item" data-pfgo="${esc(p.id)}"><span>${esc(p.name)}<br><span class="mu">${esc(p.owner)}, ${esc(p.cur)}</span></span><span style="flex:0 1 auto;white-space:normal;text-align:right"><b class="nb">${money(c.value,p.cur)}</b>${p.cur!=="PLN"?` <span class="mu nb">(${money(c.value*c.f,"PLN")})</span>`:""}<br>${sg(c.gain,p.cur)} ${pct(c.ret)}${p.cur!=="PLN"?` <span class="mu nb">(${sg(c.gain*c.f,"PLN")})</span>`:""}</span></button>`}
+  for(const p of S.pf){const c=calc(p);if(!c.f)continue;const fxp=p.cur!=="PLN",tv=c.value+c.cash;
+    h+=`<button class="item" data-pfgo="${esc(p.id)}"><span>${esc(p.name)}<br><span class="mu">${esc(p.owner)}, ${esc(p.cur)}</span></span><span style="flex:0 1 auto;white-space:normal;text-align:right"><b class="nb">${money(tv,p.cur)}</b>${fxp?` <span class="mu nb">(${money(tv*c.f,"PLN")})</span>`:""}<br>${sg(c.gain,p.cur)} ${pct(c.ret)}${fxp?` <span class="mu nb">(${sg(c.gain*c.f,"PLN")})</span>`:""}</span></button>`}
   return `<div class="card"><div class="mu">Wartość</div><div class="big">${money(e.valuePLN,"PLN")}</div>
-   ${e.first?retRows(e.base>0?e.gain/e.base:NaN,e.first,e.dep?"Stopa zwrotu od wpłat":"Stopa zwrotu",undefined,tile("Wynik",sg(e.gain,"PLN"))):tiles([tile("Wynik",sg(e.gain,"PLN"))])}
+   ${e.first?retRows(e.base>0?e.gain/e.base:NaN,e.first,undefined,undefined,tile("Wynik",sg(e.gain,"PLN"))):tiles([tile("Wynik",sg(e.gain,"PLN"))])}
    ${e.dep?"":`<p class="mu">Dodaj wpłaty (przycisk u góry), żeby stopa zwrotu liczyła się od wpłat, a nie od zakupów (w których są reinwestowane zyski).</p>`}
    ${e.miss.length?`<p class="bad">Brak kursu do PLN dla: ${e.miss.map(esc).join(", ")}. Te portfele nie są wliczone.</p>`:""}</div><div class="card">${h}</div>`}
 
@@ -279,48 +305,62 @@ function depForm(){const e=S.dep.find(x=>x.id===depEdit)||{date:today(),amount:"
 function depList(){const d=[...S.dep].sort((a,b)=>a.date===b.date?(a.id<b.id?1:-1):(a.date<b.date?1:-1)),tot=depTotal();
   return d.length?`<button class="ghost" data-tog="deps" style="width:100%;margin-bottom:12px">Wpłaty: ${money(tot.dPLN,"PLN")} ${ui.deps?"▲":"▼"}</button>${ui.deps?`<div class="card">${d.map(x=>`<button class="item" data-depedit="${esc(x.id)}"><span>${esc(x.date)}</span><span style="text-align:right">${money(x.amount,x.cur)}${x.cur!=="PLN"&&x.fx>0?`<br><span class="mu">kurs ${vv(x.fx)}</span>`:""}</span></button>`).join("")}</div>`:""}`:""}
 
+function cashForm(){const p=S.pf.find(x=>x.id===(fcPf||pid))||S.pf[0];if(!p)return "";
+  return `<div class="card"><b>Wolne środki</b><p class="mu">Pieniądze w portfelu, które nie są jeszcze zainwestowane. Wliczają się do wartości i wyniku portfela. Wpisz aktualne saldo.</p>
+   ${S.pf.length>1?`<label>Portfel</label><select id="fc-pf">${S.pf.map(x=>`<option value="${esc(x.id)}"${x.id===p.id?" selected":""}>${esc(x.name)} (${esc(x.cur)})</option>`).join("")}</select>`:`<input type="hidden" id="fc-pf" value="${esc(p.id)}">`}
+   <label id="fc-cl">Saldo wolnych środków (${esc(p.cur)})</label><input id="fc-amount" inputmode="decimal" value="${vv(p.cash||"")}">
+   <button data-cashsave style="width:100%">Zapisz</button></div>`}
+
 function viewStk(){
   if(!S.pf.length)pid="";else if(pid==="all"&&S.pf.length===1)pid=S.pf[0].id;else if(pid!=="all"&&!S.pf.find(p=>p.id===pid))pid="all";
   const one=pid&&pid!=="all";
-  const top=`<div class="g2" style="margin-bottom:12px"><button data-open="pf">+ Nowy portfel</button><button data-open="dep">+ Dodaj wpłatę</button></div>${one?`<button data-open="tx" style="width:100%;margin-bottom:12px">+ Dodaj ruch</button>`:""}`;
+  const top=`<div class="g2" style="margin-bottom:12px"><button data-open="pf">+ Nowy portfel</button><button data-open="dep">+ Dodaj wpłatę</button></div>`
+   +(!S.pf.length?"":one?`<div class="g2" style="margin-bottom:12px"><button class="buy" data-trade="buy">Kup</button><button class="sell" data-trade="sell">Sprzedaj</button></div><div class="g2" style="margin-bottom:12px"><button class="ghost" data-open="cash">Wolne środki</button><button class="ghost" data-trade="div">Dywidenda lub opłata</button></div>`:`<button class="ghost" data-open="cash" style="width:100%;margin-bottom:12px">Wolne środki</button>`);
   const pfForm=`<div class="card"><b>Nowy portfel</b><label>Nazwa</label><input id="p-name" placeholder="np. IKE">
    <div class="g2"><div><label>Właściciel</label><select id="p-owner">${OWNERS.map(o=>`<option>${o}</option>`).join("")}</select></div>
    <div><label>Waluta portfela</label><select id="p-cur">${CURS.map(c=>`<option>${c}</option>`).join("")}</select></div></div>
    <button data-addpf style="width:100%">Dodaj portfel</button></div>`;
-  const mod=(modal==="pf"?sheet(pfForm):"")+(modal==="dep"?sheet(depForm()):"");
+  const mod=(modal==="pf"?sheet(pfForm):"")+(modal==="dep"?sheet(depForm()):"")+(modal==="cash"?sheet(cashForm()):"");
   const sel=S.pf.length?`<select data-pfsel>${S.pf.length>1?`<option value="all"${pid==="all"?" selected":""}>Wszystkie portfele (w PLN)</option>`:""}${S.pf.map(p=>`<option value="${esc(p.id)}"${p.id===pid?" selected":""}>${esc(p.name)} (${esc(p.cur)})</option>`).join("")}</select>`:"";
   if(!S.pf.length)return top+depList()+`<div class="card"><p class="mu">Nie ma jeszcze portfeli. Dodaj pierwszy, np. IKE w PLN albo portfel w USD.</p></div>`+mod;
   if(pid==="all")return top+depList()+sel+stkAll()+mod;
   const p=S.pf.find(x=>x.id===pid),c=calc(p),cur=p.cur;
   const desc=(a,b)=>a.date===b.date?(a.id<b.id?1:-1):(a.date<b.date?1:-1);
-  const txItem=t=>{const X=ccyOf(t.sym)||cur;return `<button class="item" data-txedit="${esc(t.id)}"><span>${esc(t.date)}, ${TL[t.type]}<br><span class="mu">${esc(t.sym?nm(t.sym):"")}</span></span><span style="text-align:right">${t.type==="buy"||t.type==="sell"?`${fq(t.qty)} × ${money(t.price,X)}${t.fx>0&&Math.abs(t.fx-1)>1e-7?`<br><span class="mu">kurs ${vv(t.fx)}${t.mg?`, marża ${vv(t.mg)}%`:""}</span>`:""}`:money(t.amount,cur)}</span></button>`};
+  const txItem=t=>{const X=ccyOf(t.sym)||cur,tr=t.type==="buy"||t.type==="sell",val=t.tot>0?t.tot:t.qty*t.price*effFx(t),r=c.rmap[t.id];
+    return `<button class="item" data-txedit="${esc(t.id)}"><span>${esc(t.date)}<span class="chip ${t.type==="buy"?"b":t.type==="sell"?"s":"n"}">${TL[t.type]}</span><br><span class="mu">${esc(t.sym?nm(t.sym):"")}</span></span><span style="text-align:right">${tr?`<b class="nb">${money(val,cur)}</b><br><span class="mu nb">${fq(t.qty)} × ${money(t.price,X)}</span>${t.fx>0&&Math.abs(t.fx-1)>1e-7?`<br><span class="mu nb">kurs ${vv(t.fx)}${t.mg?`, marża ${vv(t.mg)}%`:""}</span>`:""}${t.type==="sell"&&r!=null?`<br><b class="nb ${r<0?"bad":"good"}">${r>0?"+":""}${money(r,cur)}</b>`:""}`:money(t.amount,cur)}</span></button>`};
   const glob=S.pf.length===1?stkEquity():null,useD=!!(glob&&glob.dep),gC=useD?"PLN":cur,gT=useD?glob.gain:c.gain,rT=useD?(glob.base>0?glob.gain/glob.base:NaN):c.ret,fT=useD?glob.first:c.first;
-  const head=`<div class="card"><div class="mu">Wartość</div><div class="big">${money(c.value,cur)}</div>${cur!=="PLN"&&c.f?`<div class="mu">≈ ${money(c.value*c.f,"PLN")}</div>`:""}
-   ${fT?retRows(rT,fT,useD?"Stopa zwrotu od wpłat":"Stopa zwrotu",undefined,tile("Wynik",sg(gT,gC))):tiles([tile("Wynik",sg(gT,gC))])}
+  const head=`<div class="card"><div class="mu">Wartość</div><div class="big">${money(c.value+c.cash,cur)}</div>${c.cash>0?`<div class="mu">w tym wolne środki ${money(c.cash,cur)}</div>`:""}${cur!=="PLN"&&c.f?`<div class="mu">≈ ${money((c.value+c.cash)*c.f,"PLN")}</div>`:""}
+   ${fT?retRows(rT,fT,undefined,undefined,tile("Wynik",sg(gT,gC))):tiles([tile("Wynik",sg(gT,gC))])}
    ${S.pf.length===1&&!useD?`<p class="mu">Dodaj wpłaty (przycisk u góry), żeby stopa zwrotu liczyła się od wpłat, a nie od zakupów.</p>`:""}${S.pf.length>1&&S.dep.length?`<p class="mu">Stopa zwrotu od wpłat dla całości jest w widoku „Wszystkie portfele”. Tu liczy się od zakupów w tym portfelu.</p>`:""}
    ${c.miss.length?`<p class="bad">Brak kursu lub przelicznika waluty dla: ${c.miss.map(esc).join(", ")}. Te pozycje nie są wliczone do wartości ani wyniku.</p>`:""}
    ${c.neg.length?`<p class="bad">Sprzedano więcej niż kupiono: ${c.neg.map(esc).join(", ")}. Sprawdź historię ruchów.</p>`:""}</div>`;
-  const posHtml=c.open.length?c.open.map(x=>{const op=ui["pos:"+x.sym],xs=S.tx.filter(t=>t.pid===p.id&&t.sym===x.sym).sort(desc);
+  const cashItem=c.cash>0?`<button class="item" data-open="cash"><span>Wolne środki</span><span><b class="nb">${money(c.cash,cur)}</b></span></button>`:"";
+  const posHtml=cashItem+(c.open.length?c.open.map(x=>{const op=ui["pos:"+x.sym],xs=S.tx.filter(t=>t.pid===p.id&&t.sym===x.sym).sort(desc);
     return `<div><button class="item" data-tog="pos:${esc(x.sym)}"><span>${esc(nm(x.sym))} ${op?"▲":"▼"}<br><span class="mu">${esc(x.sym)}, ${fq(x.qty)} × śr. ${money(x.avg,cur)}${x.ccy!==cur?` (${money(x.avgX,x.ccy)})`:""}</span></span><span style="text-align:right">${x.value==null?`<span class="mu">brak kursu</span>`:`<b>${money(x.value,cur)}</b><br>${sg(x.gain,cur)} (${pct(x.cost>0?x.gain/x.cost:NaN)})`}</span></button>
-     ${op?`<div class="sub">${x.value!=null&&x.cost>0&&x.first?retRows(x.gain/x.cost,x.first,"Stopa zwrotu pozycji"):""}<button data-addtx="${esc(x.sym)}" style="width:100%;margin:6px 0">+ Dodaj ruch na ${esc(nm(x.sym))}</button>${xs.map(txItem).join("")}</div>`:""}</div>`}).join(""):`<p class="mu">Brak otwartych pozycji. Dodaj pierwszy zakup przyciskiem u góry.</p>`;
+     ${op?`<div class="sub">${x.value!=null&&x.cost>0&&x.first?retRows(x.gain/x.cost,x.first):""}<div class="g2" style="margin:6px 0"><button class="buy" data-trade="buy" data-sym="${esc(x.sym)}">Kup</button><button class="sell" data-trade="sell" data-sym="${esc(x.sym)}">Sprzedaj</button></div>${xs.map(txItem).join("")}</div>`:""}</div>`}).join(""):(c.cash>0?"":`<p class="mu">Brak otwartych pozycji. Kup pierwszy papier przyciskiem u góry.</p>`));
   const allTx=S.tx.filter(t=>t.pid===p.id).sort(desc);
   const histCard=allTx.length?`<button class="ghost" data-tog="hist" style="width:100%;margin-bottom:12px">Historia ruchów (${allTx.length}) ${ui.hist?"▲":"▼"}</button>${ui.hist?`<div class="card">${allTx.map(txItem).join("")}</div>`:""}`:"";
-  const e=S.tx.find(x=>x.id===txEdit)||{type:"buy",date:today(),sym:txSym,qty:"",price:"",fee:"",amount:"",fx:"",mg:"",tot:""};
+  const e=S.tx.find(x=>x.id===txEdit)||{type:txType,date:today(),sym:txSym,qty:"",price:"",fee:"",amount:"",fx:"",mg:"",tot:""};
   const cash=e.type==="div"||e.type==="fee",v=x=>x===""||x==null||x===0?"":String(x).replace(".",","),X=ccyOf(e.sym)||cur,diff=X!==cur;
   const list=Object.keys(quotes).filter(k=>!/^CURRENCY:|^PPK/i.test(k)).sort((a,b)=>nm(a).localeCompare(nm(b)));
   if(e.sym&&!list.includes(e.sym))list.unshift(e.sym);
   const rtNow=diff&&rt(X)&&rt(cur)?Math.round(rt(X)/rt(cur)*1e4)/1e4:"";
-  const txForm=`<div class="card"><b>${txEdit?"Edytuj ruch":"Dodaj ruch"}</b><p class="mu">Portfel w ${esc(cur)}. Data może być wsteczna.</p>
-   <div class="g2"><div><label>Rodzaj</label><select id="t-type">${Object.keys(TL).map(k=>`<option value="${k}"${k===e.type?" selected":""}>${TL[k]}</option>`).join("")}</select></div>
-   <div><label>Data</label><input id="t-date" type="date" value="${esc(e.date)}"></div></div>
-   <label>Papier</label><select id="t-sym"><option value="">${e.type==="fee"?"(opłata całego portfela)":"wybierz papier"}</option>${list.map(k=>`<option value="${esc(k)}"${k===e.sym?" selected":""}>${esc(nm(k))} (${esc(k)})</option>`).join("")}</select>
+  const pre=!txEdit&&!!txSym&&(e.type==="buy"||e.type==="sell"),held=c.open.find(x=>x.sym===e.sym);
+  const title=txEdit?"Edytuj ruch":e.type==="buy"?"Kup":e.type==="sell"?"Sprzedaj":"Dywidenda lub opłata",tcol=!txEdit&&e.type==="buy"?"var(--buy)":!txEdit&&e.type==="sell"?"var(--sell)":"inherit";
+  const tCtl=txEdit?`<div><label>Rodzaj</label><select id="t-type">${Object.keys(TL).map(k=>`<option value="${k}"${k===e.type?" selected":""}>${TL[k]}</option>`).join("")}</select></div>`:(cash?`<div><label>Rodzaj</label><select id="t-type"><option value="div"${e.type==="div"?" selected":""}>Dywidenda</option><option value="fee"${e.type==="fee"?" selected":""}>Opłata</option></select></div>`:`<input type="hidden" id="t-type" value="${e.type}">`);
+  const symCtl=pre?`<input type="hidden" id="t-sym" value="${esc(e.sym)}"><div class="mu" style="margin:2px 0 10px"><b style="color:var(--tx)">${esc(nm(e.sym))}</b> (${esc(e.sym)})${held?`<br>Masz: ${fq(held.qty)} szt., średnia cena ${money(held.avg,cur)}`:""}</div>`:`<label>Papier</label><select id="t-sym"><option value="">${e.type==="fee"?"(opłata całego portfela)":"wybierz papier"}</option>${list.map(k=>`<option value="${esc(k)}"${k===e.sym?" selected":""}>${esc(nm(k))} (${esc(k)})</option>`).join("")}</select>`;
+  const adjCtl=!txEdit&&p.cash!=null?`<label class="chk"><input type="checkbox" id="t-adj" checked>Zaktualizuj wolne środki</label>`:"";
+  const subBtn=`<button class="${!txEdit&&e.type==="buy"?"buy":!txEdit&&e.type==="sell"?"sell":""}" data-txsave style="width:100%">${txEdit?"Zapisz zmiany":e.type==="buy"?"Zapisz zakup":e.type==="sell"?"Zapisz sprzedaż":"Zapisz"}</button>`;
+  const txForm=`<div class="card"><b style="color:${tcol};font-size:18px">${title}</b><p class="mu">Portfel w ${esc(cur)}. Data może być wsteczna.</p>
+   <div class="${tCtl.startsWith("<input")?"":"g2"}">${tCtl}<div><label>Data</label><input id="t-date" type="date" value="${esc(e.date)}"></div></div>
+   ${symCtl}
    <div id="t-trade" style="display:${cash?"none":""}"><div class="g2"><div><label>Ilość</label><input id="t-qty" inputmode="decimal" value="${v(e.qty)}"></div><div><label id="t-pl">Cena za sztukę (${esc(X)})</label><input id="t-price" inputmode="decimal" value="${v(e.price)}"></div></div>
    <div id="t-fxbox" style="display:${diff&&!cash?"":"none"}"><div class="g2"><div><label id="t-fxl">Kurs ${esc(X)}/${esc(cur)} z dnia ruchu</label><input id="t-fx" inputmode="decimal" placeholder="${rtNow?"dziś "+String(rtNow).replace(".",","):""}" value="${v(e.fx&&Math.abs(e.fx-1)>1e-7?e.fx:"")}"></div>
    <div><label>Marża wymiany (%)</label><input id="t-mg" inputmode="decimal" value="${v(e.mg)}"></div></div>
    <label>Kwota w ${esc(cur)} (opcjonalnie, zamiast przeliczania)</label><input id="t-tot" inputmode="decimal" value="${v(e.tot)}"><p class="mu" id="t-prev"></p></div>
    <label>Prowizja w ${esc(cur)} (opcjonalnie)</label><input id="t-fee" inputmode="decimal" value="${v(e.fee)}"></div>
    <div id="t-cash" style="display:${cash?"":"none"}"><label>Kwota w ${esc(cur)} (dywidenda netto albo opłata)</label><input id="t-amount" inputmode="decimal" value="${v(e.amount)}"></div>
-   <button data-txsave style="width:100%">Zapisz ruch</button>${txEdit?`<p><button class="danger" data-txdel>Usuń ten ruch</button></p>`:""}</div>`;
+   ${adjCtl}${subBtn}${txEdit?`<p><button class="danger" data-txdel>Usuń ten ruch</button></p>`:""}</div>`;
   return top+depList()+sel+head+`<div class="card"><b>Pozycje</b>${posHtml}</div>`+histCard+`<p><button class="danger" data-delpf>Usuń ten portfel</button></p>`+mod+(modal==="tx"?sheet(txForm):"")}
 
 document.addEventListener("change",e=>{
@@ -330,9 +370,9 @@ document.addEventListener("change",e=>{
 document.addEventListener("click",e=>{
   const t=e.target.closest("[data-pfgo],[data-addpf],[data-delpf],[data-txsave],[data-txedit],[data-txdel],[data-txcancel]");if(!t)return;const d=t.dataset;
   if(d.pfgo){pid=d.pfgo;txEdit=null;render()}
-  else if("addpf" in d){const name=$("#p-name").value.trim();if(!name){alert("Wpisz nazwę portfela.");return}
+  else if("addpf" in d){const name=$("#p-name").value.trim();if(!name){toast("Wpisz nazwę portfela.");return}
     const id=String(Date.now());S.pf=[...S.pf,{id,name,owner:$("#p-owner").value,cur:$("#p-cur").value}];pid=id;save()}
-  else if("delpf" in d){if(S.tx.some(x=>x.pid===pid)){alert("Ten portfel ma ruchy. Najpierw usuń je z historii.");return}
+  else if("delpf" in d){if(S.tx.some(x=>x.pid===pid)){toast("Ten portfel ma ruchy. Najpierw usuń je z historii.");return}
     if(confirm("Usunąć ten pusty portfel?")){S.pf=S.pf.filter(x=>x.id!==pid);pid="all";save()}}
   else if(d.txedit){txEdit=d.txedit;modal="tx";render()}
   else if("txcancel" in d){txEdit=null;render()}
@@ -342,9 +382,12 @@ document.addEventListener("click",e=>{
     const qty=num($("#t-qty").value),price=num($("#t-price").value),fee=num($("#t-fee").value)||0,amount=num($("#t-amount").value);
     const fx=num($("#t-fx").value),mg=num($("#t-mg").value)||0,tot=num($("#t-tot").value);
     const trade=type==="buy"||type==="sell",X=ccyOf(sym),diff=!!X&&X!==cur;
-    if(!date||((trade||type==="div")&&!sym)||(trade&&!(qty>0&&price>=0))||(!trade&&!(amount>0))){alert("Uzupełnij datę, papier oraz ilość i cenę (zakup, sprzedaż) albo kwotę (dywidenda, opłata).");return}
-    if(trade&&diff&&!(fx>0||tot>0)){alert("Ten papier jest w "+X+", a portfel w "+cur+". Podaj kurs "+X+"/"+cur+" z dnia ruchu albo całkowitą kwotę w "+cur+".");return}
+    if(!date||((trade||type==="div")&&!sym)||(trade&&!(qty>0&&price>=0))||(!trade&&!(amount>0))){toast("Uzupełnij datę, papier oraz ilość i cenę (zakup, sprzedaż) albo kwotę (dywidenda, opłata).");return}
+    if(trade&&diff&&!(fx>0||tot>0)){toast("Ten papier jest w "+X+", a portfel w "+cur+". Podaj kurs "+X+"/"+cur+" z dnia ruchu albo całkowitą kwotę w "+cur+".");return}
     const rec={id:txEdit||String(Date.now()),pid,type,date,sym,qty:trade?qty:0,price:trade?price:0,fee:trade?fee:0,amount:trade?0:amount,fx:trade&&diff&&fx>0?fx:1,mg:trade&&diff?mg:0,tot:trade&&diff&&tot>0?tot:0};
+    const adj=$("#t-adj");
+    if(!txEdit&&adj&&adj.checked){const gross=rec.tot>0?rec.tot:rec.qty*rec.price*effFx(rec),dl=type==="buy"?-(gross+rec.fee):type==="sell"?gross-rec.fee:type==="div"?rec.amount:-rec.amount;
+      S.pf=S.pf.map(x=>x.id===pid?{...x,cash:Math.max(0,(x.cash||0)+dl)}:x)}
     S.tx=txEdit?S.tx.map(x=>x.id===txEdit?rec:x):[...S.tx,rec];txEdit=null;save()}});
 
 const BT={EDO:{y:10,cap:1,infl:1,fee:3},ROD:{y:12,cap:1,infl:1,fee:3},COI:{y:4,cap:0,infl:1,fee:2},ROS:{y:6,cap:0,infl:1,fee:2},TOS:{y:3,cap:1,infl:0,fee:1},DOR:{y:2,cap:0,infl:0,fee:0.7,mon:1},ROR:{y:1,cap:0,infl:0,fee:0.5,mon:1},OTS:{y:0.25,cap:0,infl:0,fee:0}};
@@ -352,7 +395,6 @@ const dAddM=(x,m)=>{const d=D(x);d.setMonth(d.getMonth()+m);return d};
 const LAG=2,SRC={own:"Moje",emp:"Pracodawca",state:"Państwo"};
 let bEdit=null,peEdit=null;
 const D=x=>new Date(x+"T00:00:00");
-const dAdd=(x,y)=>{const d=D(x);d.setFullYear(d.getFullYear()+y);return d};
 const mk=d=>{const m=new Date(d.getFullYear(),d.getMonth()-LAG,1);return m.getFullYear()+"-"+String(m.getMonth()+1).padStart(2,"0")};
 const dd=d=>new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const fp=r=>String(Math.round(r*100)/100).replace(".",",")+"%";
@@ -486,20 +528,20 @@ document.addEventListener("click",e=>{
   else if("bcancel" in d){bEdit=null;render()}
   else if("bdel" in d){if(confirm("Usunąć te obligacje?")){S.bonds=S.bonds.filter(x=>x.id!==bEdit);bEdit=null;save()}}
   else if("bsave" in d){const date=$("#b-date").value,qty=num($("#b-qty").value),r1=num($("#b-r1").value),margin=num($("#b-margin").value)||0,years=num($("#b-years").value),fee=num($("#b-fee").value)||0;
-    if(!date||!(qty>0)||!(r1>=0)||!(years>0)){alert("Uzupełnij datę, liczbę sztuk, oprocentowanie 1. roku i czas trwania.");return}
+    if(!date||!(qty>0)||!(r1>=0)||!(years>0)){toast("Uzupełnij datę, liczbę sztuk, oprocentowanie 1. roku i czas trwania.");return}
     const rec={id:bEdit||String(Date.now()),type:$("#b-type").value,name:$("#b-name").value.trim(),owner:$("#b-owner").value,date,qty,r1,margin,years,cap:$("#b-cap").value==="1",infl:$("#b-infl").value==="1",fee,reinv:$("#b-src").value==="1",paid:(S.bonds.find(x=>x.id===bEdit)||{}).paid||""};if(!rec.cap&&!rec.paid)rec.paid=dd(lastPast(rec));
     S.bonds=bEdit?S.bonds.map(x=>x.id===bEdit?rec:x):[...S.bonds,rec];bEdit=null;save()}
-  else if("cpisave" in d){const m=$("#c-m").value,v=num($("#c-v").value);if(!m||isNaN(v)){alert("Wybierz miesiąc i wpisz inflację.");return}
+  else if("cpisave" in d){const m=$("#c-m").value,v=num($("#c-v").value);if(!m||isNaN(v)){toast("Wybierz miesiąc i wpisz inflację.");return}
     S.infl=[...S.infl.filter(i=>i.m!==m),{m,v}];save()}
   else if(d.cpidel){if(confirm("Usunąć wpis inflacji "+d.cpidel+"?")){S.infl=S.infl.filter(i=>i.m!==d.cpidel);save()}}
   else if("ppsave" in d){const price=num($("#pp-price").value),fund=$("#pp-fund").value.trim(),q=ppkQ(),au=q&&q.price>0?q.price:0;
-    if(!(price>0)&&!fund){alert("Wpisz kurs jednostki lub nazwę funduszu.");return}
+    if(!(price>0)&&!fund){toast("Wpisz kurs jednostki lub nazwę funduszu.");return}
     S.ppk={...S.ppk,fund,price:price>0?price:S.ppk.price,override:price>0?(!au||Math.abs(price-au)>1e-9):S.ppk.override,pdate:price>0?today():S.ppk.pdate};save()}
   else if(d.peedit){peEdit=d.peedit;modal="ppe";render()}
   else if("pecancel" in d){peEdit=null;render()}
   else if("pedel" in d){if(confirm("Usunąć tę wpłatę?")){S.ppk={...S.ppk,e:S.ppk.e.filter(x=>x.id!==peEdit)};peEdit=null;save()}}
   else if("pesave" in d){const date=$("#pe-date").value,amount=num($("#pe-amount").value),units=num($("#pe-units").value);
-    if(!date||!(amount>0)||!(units>0)){alert("Uzupełnij datę, kwotę i liczbę jednostek.");return}
+    if(!date||!(amount>0)||!(units>0)){toast("Uzupełnij datę, kwotę i liczbę jednostek.");return}
     const rec={id:peEdit||String(Date.now()),date,src:$("#pe-src").value,amount,units};
     S.ppk={...S.ppk,e:peEdit?S.ppk.e.map(x=>x.id===peEdit?rec:x):[...S.ppk.e,rec]};peEdit=null;save()}});
 
@@ -512,41 +554,43 @@ document.addEventListener("input",e=>{if(["t-qty","t-price","t-fx","t-mg","t-tot
 document.addEventListener("change",e=>{if(["t-sym","t-type"].includes(e.target.id))fxSync()});
 document.addEventListener("click",e=>{
   if(e.target.classList&&e.target.classList.contains("ov")){modal=null;editId=txEdit=bEdit=peEdit=depEdit=bdepEdit=null;render();return}
-  const t=e.target.closest("[data-open],[data-close],[data-tog],[data-addtx],[data-cpimiss],[data-bpaid],[data-ppadd],[data-ppesave],[data-ppfirst],[data-ppauto],[data-depsave],[data-depedit],[data-depdel],[data-bdepsave],[data-bdepedit],[data-bdepdel]");if(!t)return;const d=t.dataset;
+  const t=e.target.closest("[data-open],[data-close],[data-tog],[data-trade],[data-cashsave],[data-cpimiss],[data-bpaid],[data-ppadd],[data-ppesave],[data-ppfirst],[data-ppauto],[data-depsave],[data-depedit],[data-depdel],[data-bdepsave],[data-bdepedit],[data-bdepdel]");if(!t)return;const d=t.dataset;
   if("close" in d){modal=null;editId=txEdit=bEdit=peEdit=depEdit=bdepEdit=null;render()}
   else if(d.open){modal=d.open;editId=txEdit=bEdit=peEdit=depEdit=bdepEdit=null;txSym="";cpiKey="";render()}
   else if(d.tog){ui[d.tog]=!ui[d.tog];render()}
-  else if(d.addtx){txSym=d.addtx;txEdit=null;modal="tx";render()}
+  else if(d.trade){txType=d.trade;txSym=d.sym||"";txEdit=null;modal="tx";render()}
+  else if("cashsave" in d){const id=$("#fc-pf").value,a=num($("#fc-amount").value);if(!(a>=0)){toast("Wpisz saldo wolnych środków (0 lub więcej).");return}S.pf=S.pf.map(x=>x.id===id?{...x,cash:a}:x);save()}
   else if(d.cpimiss){cpiKey=d.cpimiss;modal="cpi";render()}
   else if("ppauto" in d){S.ppk={...S.ppk,override:false};save()}
   else if(d.depedit){depEdit=d.depedit;modal="dep";render()}
   else if("depdel" in d){if(confirm("Usunąć tę wpłatę?")){S.dep=S.dep.filter(x=>x.id!==depEdit);depEdit=null;save()}}
   else if("depsave" in d){const date=$("#d-date").value,amount=num($("#d-amount").value),cu=$("#d-cur").value,fx=num($("#d-fx").value);
-    if(!date||!(amount>0)){alert("Wpisz datę i kwotę wpłaty.");return}
-    if(cu!=="PLN"&&!(fx>0)){alert("Podaj kurs z dnia wpłaty (PLN za 1 "+cu+").");return}
+    if(!date||!(amount>0)){toast("Wpisz datę i kwotę wpłaty.");return}
+    if(cu!=="PLN"&&!(fx>0)){toast("Podaj kurs z dnia wpłaty (PLN za 1 "+cu+").");return}
     const rec={id:depEdit||String(Date.now()),date,amount,cur:cu,fx:cu==="PLN"?1:fx};
     S.dep=depEdit?S.dep.map(x=>x.id===depEdit?rec:x):[...S.dep,rec];depEdit=null;save()}
   else if(d.bdepedit){bdepEdit=d.bdepedit;modal="bdep";render()}
   else if("bdepdel" in d){if(confirm("Usunąć tę wpłatę?")){S.bdep=S.bdep.filter(x=>x.id!==bdepEdit);bdepEdit=null;save()}}
   else if("bdepsave" in d){const date=$("#bd-date").value,amount=num($("#bd-amount").value);
-    if(!date||!(amount>0)){alert("Wpisz datę i kwotę wpłaty.");return}
+    if(!date||!(amount>0)){toast("Wpisz datę i kwotę wpłaty.");return}
     const rec={id:bdepEdit||String(Date.now()),date,amount};
     S.bdep=bdepEdit?S.bdep.map(x=>x.id===bdepEdit?rec:x):[...S.bdep,rec];bdepEdit=null;save()}
   else if(d.bpaid){const b=S.bonds.find(x=>x.id===d.bpaid),due=b&&payDue(b);if(due){b.paid=dd(due);S.bonds=[...S.bonds];save()}}
   else if(d.ppfirst!==undefined){S.ppk={...S.ppk,first:$("#pp-first").value};save()}
   else if(d.ppadd){const k=d.ppadd,a=num($("#pa-"+k+"-a").value),u=num($("#pa-"+k+"-u").value);
-    if(!a||!u){alert("Wpisz kwotę i ilość jednostek (kwota z minusem odejmuje wpłatę).");return}
+    if(!a||!u){toast("Wpisz kwotę i ilość jednostek (kwota z minusem odejmuje wpłatę).");return}
     S.ppk={...S.ppk,e:[...S.ppk.e,{id:String(Date.now()),date:today(),src:k,amount:a,units:Math.abs(u)*Math.sign(a)}]};save()}
   else if(d.ppesave){const k=d.ppesave,a=num($("#pe-"+k+"-a").value),u=num($("#pe-"+k+"-u").value);
-    if(!(a>=0)||!(u>=0)){alert("Wpisz sumę wpłat i jednostek (zero lub więcej).");return}
+    if(!(a>=0)||!(u>=0)){toast("Wpisz sumę wpłat i jednostek (zero lub więcej).");return}
     const old=S.ppk.e.filter(x=>x.src===k),dt=old.length?old.map(x=>x.date).sort()[0]:today();
     S.ppk={...S.ppk,e:[...S.ppk.e.filter(x=>x.src!==k),...(a>0||u>0?[{id:String(Date.now()),date:dt,src:k,amount:a,units:u}]:[])]};save()}});
 
+document.addEventListener("change",e=>{if(e.target.id==="fc-pf"){const p=S.pf.find(x=>x.id===e.target.value);if(p){$("#fc-cl").textContent="Saldo wolnych środków ("+p.cur+")";$("#fc-amount").value=vv(p.cash||"")}}});
 document.addEventListener("change",e=>{if(e.target.id==="d-cur"){const cu=e.target.value;$("#d-fxbox").style.display=cu!=="PLN"?"":"none";$("#d-fxl").textContent="Kurs z dnia wpłaty (PLN za 1 "+cu+")"}});
 
 function ccyBreakdown(){const m={},add=(c,v)=>{if(v>0)m[c]=(m[c]||0)+v};
   for(const a of S.accounts){const r=rates[a.cur];if(r)add(a.cur,a.amount*r)}
-  for(const p of S.pf){const c=calc(p);if(!c.f)continue;add(p.cur,c.value*c.f)}
+  for(const p of S.pf){const c=calc(p);if(!c.f)continue;add(p.cur,(c.value+c.cash)*c.f)}
   add("PLN",bondTotals().value);add("PLN",ppkCalc().value);
   return Object.entries(m).sort((a,b)=>b[1]-a[1])}
 
@@ -576,7 +620,7 @@ async function pinKey(d){const c=pinCfg();if(!c||!locked||lockMode)return;const 
   if(lockIn.length===c.n){let ok=false;try{ok=await pinCheck(lockIn,c)}catch(e){}
     if(ok){locked=false;lockIn="";lockMsg="";localStorage.removeItem("pinf");drawLock();return}
     const n=(f.c||0)+1;lockIn="";
-    if(n>=10){localStorage.removeItem("pin");localStorage.removeItem("pinf");locked=false;drawLock();signOut(auth);alert("Zbyt wiele błędnych prób. Wylogowano, zaloguj się hasłem konta.");return}
+    if(n>=10){localStorage.removeItem("pin");localStorage.removeItem("pinf");locked=false;drawLock();signOut(auth);toast("Zbyt wiele błędnych prób. Wylogowano, zaloguj się hasłem konta.");return}
     localStorage.setItem("pinf",JSON.stringify({c:n,until:n>=5?Date.now()+30000:0}));
     lockMsg=n>=5?"Błędny PIN. Odczekaj 30 s":"Błędny PIN";drawLock()}}
 async function pinReset(mode){const msg=t=>{const m=$("#fg-msg");if(m)m.textContent=t};
@@ -603,16 +647,16 @@ document.addEventListener("click",async e=>{
   else if("fgnew" in d)pinReset("new");
   else if("fgoff" in d)pinReset("off");
   else if("pinsave" in d||"pinoff" in d){
-    if(!(window.crypto&&crypto.subtle)){alert("Ta przeglądarka nie obsługuje PIN-u (wymaga połączenia https).");return}
+    if(!(window.crypto&&crypto.subtle)){toast("Ta przeglądarka nie obsługuje PIN-u (wymaga połączenia https).");return}
     const c=pinCfg();
-    if(c){let ok=false;try{ok=await pinCheck($("#pn-old").value,c)}catch(x){}if(!ok){alert("Obecny PIN jest błędny.");return}}
-    if("pinoff" in d){localStorage.removeItem("pin");localStorage.removeItem("pinf");modal=null;render();alert("PIN wyłączony.");return}
+    if(c){let ok=false;try{ok=await pinCheck($("#pn-old").value,c)}catch(x){}if(!ok){toast("Obecny PIN jest błędny.");return}}
+    if("pinoff" in d){localStorage.removeItem("pin");localStorage.removeItem("pinf");modal=null;render();toast("PIN wyłączony.","ok");return}
     const a=$("#pn-new").value,b=$("#pn-new2").value;
-    if(!/^\d{4,6}$/.test(a)){alert("PIN musi mieć od 4 do 6 cyfr.");return}
-    if(a!==b){alert("PIN-y się różnią.");return}
+    if(!/^\d{4,6}$/.test(a)){toast("PIN musi mieć od 4 do 6 cyfr.");return}
+    if(a!==b){toast("PIN-y się różnią.");return}
     const salt=crypto.getRandomValues(new Uint8Array(16));
     localStorage.setItem("pin",JSON.stringify({s:b64(salt),h:await pinHash(a,salt),n:a.length}));localStorage.removeItem("pinf");
-    modal=null;render();alert("PIN ustawiony.")}});
+    modal=null;render();toast("PIN ustawiony.","ok")}});
 document.addEventListener("keydown",e=>{if(!locked||lockMode)return;if(/^\d$/.test(e.key))pinKey(e.key);else if(e.key==="Backspace"){lockIn=lockIn.slice(0,-1);drawLock()}});
 document.addEventListener("visibilitychange",()=>{if(document.hidden)hiddenAt=Date.now();else if(pinCfg()&&user&&hiddenAt&&Date.now()-hiddenAt>60000)lockNow()});
 if(pinCfg())lockNow();
@@ -620,14 +664,14 @@ if(pinCfg())lockNow();
 const readText=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result));r.onerror=()=>rej(r.error);r.readAsText(f)});
 function bakDownload(name){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify({...S,_meta:{app:"portfel",at:new Date().toISOString()}},null,1)],{type:"application/json"}));a.download=name;a.click()}
 async function restoreFile(f){if(!f)return;let o;
-  try{o=JSON.parse(await readText(f))}catch(x){alert("To nie jest poprawny plik kopii (JSON).");return}
-  if(!o||typeof o!=="object"||!["accounts","pf","tx","bonds","dep","bdep","ppk"].some(k=>k in o)){alert("W pliku nie widzę danych portfela.");return}
+  try{o=JSON.parse(await readText(f))}catch(x){toast("To nie jest poprawny plik kopii (JSON).");return}
+  if(!o||typeof o!=="object"||!["accounts","pf","tx","bonds","dep","bdep","ppk"].some(k=>k in o)){toast("W pliku nie widzę danych portfela.");return}
   const A=k=>Array.isArray(o[k])?o[k]:[];
   const st={accounts:A("accounts"),pf:A("pf"),tx:A("tx"),bonds:A("bonds"),infl:A("infl"),dep:A("dep"),bdep:A("bdep"),ppk:Object.assign({price:0,pdate:"",fund:"",first:"",override:false,e:[]},o.ppk&&typeof o.ppk==="object"?o.ppk:{})};
   if(!Array.isArray(st.ppk.e))st.ppk.e=[];
   if(!confirm("Przywrócić dane z pliku? To ZASTĄPI wszystkie obecne dane.\n\nW pliku: konta "+st.accounts.length+", portfele "+st.pf.length+", ruchy "+st.tx.length+", obligacje "+st.bonds.length+", wpłaty do akcji "+st.dep.length+", wpłaty PPK "+st.ppk.e.length+".\n\nPrzed przywróceniem pobiorę kopię obecnych danych."))return;
   bakDownload("portfel-przed-przywroceniem-"+today()+".json");
-  try{await setDoc(doc(db,"data","state"),st);modal=null;alert("Dane przywrócone.")}catch(x){alert("Nie udało się zapisać danych: "+(x.code||x.message))}}
+  try{await setDoc(doc(db,"data","state"),st);modal=null;toast("Dane przywrócone.","ok")}catch(x){toast("Nie udało się zapisać danych: "+(x.code||x.message))}}
 document.addEventListener("change",e=>{if(e.target.id==="rs-file"){const f=e.target.files[0];e.target.value="";restoreFile(f)}});
 
 let installEv=null;
@@ -644,8 +688,6 @@ function bdepForm(){const e=S.bdep.find(x=>x.id===bdepEdit)||{date:today(),amoun
 function bdepList(){const d=[...S.bdep].sort((a,b)=>a.date===b.date?(a.id<b.id?1:-1):(a.date<b.date?1:-1)),tot=bdepTotal();
   return d.length?`<button class="ghost" data-tog="bdeps" style="width:100%;margin-bottom:12px">Wpłaty: ${money(tot.sum,"PLN")} ${ui.bdeps?"▲":"▼"}</button>${ui.bdeps?`<div class="card">${d.map(x=>`<button class="item" data-bdepedit="${esc(x.id)}"><span>${esc(x.date)}</span><span style="text-align:right">${money(x.amount,"PLN")}</span></button>`).join("")}</div>`:""}`:""}
 
-function viewSoon(n){return `<div class="card"><b>${n}</b><p class="mu">Ten dział dodamy w następnym kroku.</p></div>`}
-
 function render(){const app=$("#app");
   if(!booted){app.innerHTML=`<p class="mu" style="padding:24px">Ładowanie…</p>`;return}
   if(!user){app.innerHTML=`<form class="login" id="lf"><h1>Portfel</h1><p class="mu">Zaloguj się wspólnym kontem aplikacji.</p>
@@ -654,7 +696,7 @@ function render(){const app=$("#app");
     ${loginErr?`<p class="bad">${esc(loginErr)}</p>`:""}<button type="submit" style="width:100%">Zaloguj</button></form>`;return}
   const body=tab==="all"?viewAll():tab==="sav"?viewSav():tab==="stk"?viewStk():tab==="bnd"?viewBnd():viewPpk();
   app.innerHTML=`<header><h1>Portfel</h1><div class="nv">${NAV.map(([k,n,i])=>`<button class="ib${k===tab?" on":""}" data-tab="${k}" title="${n}" aria-label="${n}">${i}</button>`).join("")}</div></header>
-   <div class="st">${tab==="all"?esc(info):""}${err?` <span class="bad">${esc(err)}</span>`:""}</div><main>${body}</main>`}
+   <div class="st">${tab==="all"?esc(info):""}${err?` <span class="bad">${esc(err)}</span>`:""}</div><main>${body}</main>`;document.body.classList.toggle("mo",!!modal)}
 
 document.addEventListener("submit",async e=>{
   if(e.target.id!=="lf")return;e.preventDefault();loginErr="";
@@ -670,14 +712,14 @@ document.addEventListener("click",e=>{
   else if("del" in t.dataset){if(confirm("Usunąć to konto z listy?")){S.accounts=S.accounts.filter(x=>x.id!==editId);editId=null;save()}}
   else if("save" in t.dataset){
     const name=$("#f-name").value.trim(),cur=$("#f-cur").value.trim().toUpperCase(),amount=num($("#f-amount").value);
-    if(!name||cur.length!==3||isNaN(amount)){alert("Uzupełnij nazwę, trzyliterową walutę (np. PLN) i saldo.");return}
+    if(!name||cur.length!==3||isNaN(amount)){toast("Uzupełnij nazwę, trzyliterową walutę (np. PLN) i saldo.");return}
     const rec={id:editId||String(Date.now()),name,owner:$("#f-owner").value,cur,amount};
     S.accounts=editId?S.accounts.map(x=>x.id===editId?rec:x):[...S.accounts,rec];editId=null;save()}});
 
 onAuthStateChanged(auth,u=>{user=u;booted=true;if(!u&&locked){locked=false;drawLock()}
   if(unsub){unsub();unsub=null}
   if(u){
-    unsub=onSnapshot(doc(db,"data","state"),s=>{S=s.exists()?s.data():{accounts:[]};S.accounts=S.accounts||[];S.pf=S.pf||[];S.tx=S.tx||[];S.bonds=S.bonds||[];S.dep=S.dep||[];S.bdep=S.bdep||[];S.infl=S.infl||[];S.ppk=Object.assign({price:0,pdate:"",fund:"",first:"",override:false,e:[]},S.ppk||{});const ow=o=>o==="Kuba"?"Jakub":o==="Żona"?"Beata":o;[S.accounts,S.pf,S.bonds].forEach(a=>a.forEach(x=>x.owner=ow(x.owner)));if(S.bonds.some(b=>!b.cap&&!b.paid)){S.bonds.forEach(b=>{if(!b.cap&&!b.paid)b.paid=dd(lastPast(b))});save()}err="";render()},
+    unsub=onSnapshot(doc(db,"data","state"),s=>{S=s.exists()?s.data():{accounts:[]};KEYS.forEach(k=>{savedJ[k]=JSON.stringify(S[k])});S.accounts=S.accounts||[];S.pf=S.pf||[];S.tx=S.tx||[];S.bonds=S.bonds||[];S.dep=S.dep||[];S.bdep=S.bdep||[];S.infl=S.infl||[];S.ppk=Object.assign({price:0,pdate:"",fund:"",first:"",override:false,e:[]},S.ppk||{});const ow=o=>o==="Kuba"?"Jakub":o==="Żona"?"Beata":o;[S.accounts,S.pf,S.bonds].forEach(a=>a.forEach(x=>x.owner=ow(x.owner)));if(S.bonds.some(b=>!b.cap&&!b.paid)){S.bonds.forEach(b=>{if(!b.cap&&!b.paid)b.paid=dd(lastPast(b))});save()}err="";render()},
       e=>{err="Brak dostępu do bazy: "+e.code;render()});
     loadRates()}
   render()});
