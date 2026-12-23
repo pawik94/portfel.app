@@ -237,7 +237,7 @@ function viewSav(){const tt=totals();
   return `<div class="card"><div class="mu">Wartość</div><div class="big">${money(tt.t,"PLN")}</div>${warn(tt)}</div><div class="card">${list}</div><button data-open="acc" style="width:100%">+ Dodaj konto</button>${modal==="acc"?sheet(form):""}`}
 
 const CURS=["PLN","EUR","USD","GBP","CHF","CZK","SEK","NOK","DKK","HUF","CAD","AUD","JPY"];
-let pid="all",txEdit=null,txType="buy",fcPf="";
+let pid="all",txLot=null,txDet=null,txType="buy",fcPf="";
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const pct=v=>isFinite(v)?`<span class="nb ${v<0?"bad":v>0?"good":""}">${v>=0?"+":""}${(v*100).toFixed(2).replace(".",",")}&nbsp;%</span>`:"–";
 const sg=(v,c)=>`<span class="nb ${v<0?"bad":v>0?"good":""}">${v>0?"+":""}${money(v,c)}</span>`;
@@ -246,7 +246,7 @@ const TL={buy:"Zakup",sell:"Sprzedaż",div:"Dywidenda",fee:"Opłata"};
 
 let modal=null,ui={},txSym="",cpiKey="",depEdit=null,bdepEdit=null;
 const sheet=h=>`<div class="ov"><div class="sh"><div class="shh"><button class="ghost x" data-close aria-label="Zamknij">✕</button></div>${h}</div></div>`;
-document.addEventListener("keydown",e=>{if(e.key==="Escape"&&modal){modal=null;editId=txEdit=bEdit=peEdit=depEdit=bdepEdit=null;render()}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&modal){modal=null;editId=txLot=txDet=bEdit=peEdit=depEdit=bdepEdit=null;render()}});
 const nm=x=>quotes[x]?quotes[x].name:x;
 const rt=c=>c==="PLN"?1:rates[c];
 function ccyOf(sym){const q=quotes[sym];if(!q||!(q.fx>0))return null;if(Math.abs(q.fx-1)<1e-9)return "PLN";for(const c in rates)if(c!=="PLN"&&Math.abs(rates[c]/q.fx-1)<0.003)return c;return null}
@@ -261,7 +261,7 @@ function calc(p){const pos={},rmap={};let fees=0,divs=0,buys=0,realized=0,first=
       P.lots.push({id:t.id,date:t.date,qty:t.qty,cost:c,costX:t.qty*t.price});buys+=c;
       if(!first||t.date<first)first=t.date;if(!P.first||t.date<P.first)P.first=t.date}
     else if(t.type==="sell"){const pr=(t.tot>0?t.tot:t.qty*t.price*effFx(t))-(t.fee||0);let need=t.qty,cs=0;
-      for(const l of P.lots){if(need<=1e-12)break;if(l.qty<=1e-12)continue;const take=Math.min(need,l.qty),fr=take/l.qty,cc=l.cost*fr,cx=l.costX*fr;cs+=cc;l.cost-=cc;l.costX-=cx;l.qty-=take;need-=take}
+      for(const l of (t.lot?P.lots.filter(z=>z.id===t.lot):P.lots)){if(need<=1e-12)break;if(l.qty<=1e-12)continue;const take=Math.min(need,l.qty),fr=take/l.qty,cc=l.cost*fr,cx=l.costX*fr;cs+=cc;l.cost-=cc;l.costX-=cx;l.qty-=take;need-=take}
       if(need>1e-9)P.over+=need;
       realized+=pr-cs;rmap[t.id]=pr-cs;sold+=pr}
     else if(t.type==="div")divs+=t.amount||0;
@@ -281,9 +281,9 @@ function calc(p){const pos={},rmap={};let fees=0,divs=0,buys=0,realized=0,first=
   return{open,miss,neg,value,unreal,realized,divs,fees,gain,buys,sold,first,ret:buys>0?gain/buys:NaN,f,cash:p.cash>0?p.cash:0,rmap}}
 
 function txRow(t,p,c,showPf){const cur=p.cur,X=ccyOf(t.sym)||cur,tr=t.type==="buy"||t.type==="sell",val=t.tot>0?t.tot:t.qty*t.price*effFx(t),r=c.rmap[t.id];
-  return `<button class="item" data-txedit="${esc(t.id)}"><span>${esc(t.date)}<span class="chip ${t.type==="buy"?"b":t.type==="sell"?"s":"n"}">${TL[t.type]}</span><br><span class="mu">${esc(t.sym?nm(t.sym):"")}${showPf?`${t.sym?", ":""}${esc(p.name)}`:""}</span></span><span style="text-align:right">${tr?`<b class="nb">${money(val,cur)}</b><br><span class="mu nb">${fq(t.qty)} × ${money(t.price,X)}</span>${t.fx>0&&Math.abs(t.fx-1)>1e-7?`<br><span class="mu nb">kurs ${vv(t.fx)}${t.mg?`, marża ${vv(t.mg)}%`:""}</span>`:""}${t.type==="sell"&&r!=null?`<br><b class="nb ${r<0?"bad":"good"}">${r>0?"+":""}${money(r,cur)}</b>`:""}`:money(t.amount,cur)}</span></button>`}
+  return `<button class="item" data-txd="${esc(t.id)}"><span>${esc(t.date)}<span class="chip ${t.type==="buy"?"b":t.type==="sell"?"s":"n"}">${TL[t.type]}</span><br><span class="mu">${esc(t.sym?nm(t.sym):"")}${showPf?`${t.sym?", ":""}${esc(p.name)}`:""}</span></span><span style="text-align:right">${tr?`<b class="nb">${money(val,cur)}</b><br><span class="mu nb">${fq(t.qty)} × ${money(t.price,X)}</span>${t.fx>0&&Math.abs(t.fx-1)>1e-7?`<br><span class="mu nb">kurs ${vv(t.fx)}${t.mg?`, marża ${vv(t.mg)}%`:""}</span>`:""}${t.type==="sell"&&r!=null?`<br><b class="nb ${r<0?"bad":"good"}">${r>0?"+":""}${money(r,cur)}</b>`:""}`:money(t.amount,cur)}</span></button>`}
 function lotRow(l,x,cur){const cps=l.cost/l.qty,cpx=l.costX/l.qty;
-  return `<button class="item" data-txedit="${esc(l.id)}"><span>${esc(l.date)}<br><span class="mu nb">${fq(l.qty)} × ${money(cps,cur)}${x.ccy!==cur?` (${money(cpx,x.ccy)})`:""}</span></span><span style="text-align:right">${l.value==null?`<span class="mu">brak kursu</span>`:`<b class="nb">${money(l.value,cur)}</b><br>${sg(l.gain,cur)} ${pct(l.cost>0?l.gain/l.cost:NaN)}`}</span></button>`}
+  return `<button class="item" data-lot="${esc(l.id)}"><span>${esc(l.date)}<span class="chip s">Sprzedaj</span><br><span class="mu nb">${fq(l.qty)} × ${money(cps,cur)}${x.ccy!==cur?` (${money(cpx,x.ccy)})`:""}</span></span><span style="text-align:right">${l.value==null?`<span class="mu">brak kursu</span>`:`<b class="nb">${money(l.value,cur)}</b><br>${sg(l.gain,cur)} ${pct(l.cost>0?l.gain/l.cost:NaN)}`}</span></button>`}
 function histAll(){const all=S.tx.filter(t=>S.pf.some(p=>p.id===t.pid)).sort((a,b)=>a.date===b.date?(a.id<b.id?1:-1):(a.date<b.date?1:-1));
   if(!all.length)return "";const cs={};S.pf.forEach(p=>{cs[p.id]=calc(p)});
   return `<button class="ghost" data-tog="histall" style="width:100%;margin-bottom:12px">Historia ruchów (${all.length}) ${ui.histall?"▲":"▼"}</button>${ui.histall?`<div class="card">${all.map(t=>txRow(t,S.pf.find(p=>p.id===t.pid),cs[t.pid],true)).join("")}</div>`:""}`}
@@ -326,16 +326,29 @@ function cashForm(){const p=S.pf.find(x=>x.id===(fcPf||pid))||S.pf[0];if(!p)retu
    <label id="fc-cl">Saldo wolnych środków (${esc(p.cur)})</label><input id="fc-amount" inputmode="decimal" value="${vv(p.cash||"")}">
    <button data-cashsave style="width:100%">Zapisz</button></div>`}
 
+function txdCard(){const t=S.tx.find(x=>x.id===txDet);if(!t)return "";const p=S.pf.find(x=>x.id===t.pid);if(!p)return "";
+  const c=calc(p),cur=p.cur,X=ccyOf(t.sym)||cur,tr=t.type==="buy"||t.type==="sell",val=t.tot>0?t.tot:t.qty*t.price*effFx(t),r=c.rmap[t.id],n=t.type==="buy"?S.tx.filter(x=>x.lot===t.id).length:0;
+  const rest=t.type==="buy"?(c.open.find(o=>o.sym===t.sym)||{lots:[]}).lots.find(l=>l.id===t.id):null,src=t.type==="sell"&&t.lot?S.tx.find(x=>x.id===t.lot):null;
+  return `<div class="card"><b style="font-size:18px;color:${t.type==="buy"?"var(--buy)":t.type==="sell"?"var(--sell)":"inherit"}">${TL[t.type]}</b>
+   <div class="row"><span>Data</span><b>${esc(t.date)}</b></div><div class="row"><span>Portfel</span><b>${esc(p.name)}</b></div>
+   ${t.sym?`<div class="row"><span>Papier</span><b>${esc(nm(t.sym))}</b></div>`:""}
+   ${tr?`<div class="row"><span>Ilość</span><b>${fq(t.qty)}</b></div><div class="row"><span>Cena za sztukę</span><b>${money(t.price,X)}</b></div><div class="row"><span>Wartość</span><b>${money(val,cur)}</b></div>${t.fee?`<div class="row"><span>Prowizja</span><b>${money(t.fee,cur)}</b></div>`:""}${t.fx>0&&Math.abs(t.fx-1)>1e-7?`<div class="row"><span>Kurs</span><b>${vv(t.fx)}${t.mg?`, marża ${vv(t.mg)}%`:""}</b></div>`:""}`:`<div class="row"><span>Kwota</span><b>${money(t.amount,cur)}</b></div>`}
+   ${t.type==="sell"&&r!=null?`<div class="row"><span>Wynik</span><b>${sg(r,cur)}</b></div>`:""}
+   ${src?`<div class="row"><span>Z zakupu z dnia</span><b>${esc(src.date)}</b></div>`:""}
+   ${rest?`<div class="row"><span>Zostało z tego zakupu</span><b>${fq(rest.qty)} szt.</b></div>`:""}
+   <p class="mu">Ruchów się nie edytuje. Jeśli się pomyliłeś, usuń ruch i dodaj go jeszcze raz.${n?` Usunięcie tego zakupu usunie też ${n} powiązanych sprzedaży.`:""}</p>
+   <button class="danger" data-txdel style="width:100%">Usuń ten ruch</button></div>`}
+
 function viewStk(){
   if(!S.pf.length)pid="";else if(pid==="all"&&S.pf.length===1)pid=S.pf[0].id;else if(pid!=="all"&&!S.pf.find(p=>p.id===pid))pid="all";
   const one=pid&&pid!=="all";
   const top=`<div class="g2" style="margin-bottom:12px"><button data-open="pf">+ Nowy portfel</button><button data-open="dep">+ Dodaj wpłatę</button></div>`
-   +(!S.pf.length?"":one?`<div class="g2" style="margin-bottom:12px"><button class="buy" data-trade="buy">Kup</button><button class="sell" data-trade="sell">Sprzedaj</button></div><div class="g2" style="margin-bottom:12px"><button class="ghost" data-open="cash">Wolne środki</button><button class="ghost" data-trade="div">Dywidenda lub opłata</button></div>`:`<button class="ghost" data-open="cash" style="width:100%;margin-bottom:12px">Wolne środki</button>`);
+   +(!S.pf.length?"":one?`<button class="buy" data-trade="buy" style="width:100%;margin-bottom:12px">Kup</button><div class="g2" style="margin-bottom:12px"><button class="ghost" data-open="cash">Wolne środki</button><button class="ghost" data-trade="div">Dywidenda lub opłata</button></div>`:`<button class="ghost" data-open="cash" style="width:100%;margin-bottom:12px">Wolne środki</button>`);
   const pfForm=`<div class="card"><b>Nowy portfel</b><label>Nazwa</label><input id="p-name" placeholder="np. IKE">
    <div class="g2"><div><label>Właściciel</label><select id="p-owner">${OWNERS.map(o=>`<option>${o}</option>`).join("")}</select></div>
    <div><label>Waluta portfela</label><select id="p-cur">${CURS.map(c=>`<option>${c}</option>`).join("")}</select></div></div>
    <button data-addpf style="width:100%">Dodaj portfel</button></div>`;
-  const mod=(modal==="pf"?sheet(pfForm):"")+(modal==="dep"?sheet(depForm()):"")+(modal==="cash"?sheet(cashForm()):"");
+  const mod=(modal==="pf"?sheet(pfForm):"")+(modal==="dep"?sheet(depForm()):"")+(modal==="cash"?sheet(cashForm()):"")+(modal==="txd"?sheet(txdCard()):"");
   const sel=S.pf.length?`<select data-pfsel>${S.pf.length>1?`<option value="all"${pid==="all"?" selected":""}>Wszystkie portfele (w PLN)</option>`:""}${S.pf.map(p=>`<option value="${esc(p.id)}"${p.id===pid?" selected":""}>${esc(p.name)} (${esc(p.cur)})</option>`).join("")}</select>`:"";
   if(!S.pf.length)return top+depList()+`<div class="card"><p class="mu">Nie ma jeszcze portfeli. Dodaj pierwszy, np. IKE w PLN albo portfel w USD.</p></div>`+mod;
   if(pid==="all")return top+depList()+sel+stkAll()+histAll()+mod;
@@ -351,46 +364,50 @@ function viewStk(){
   const cashItem=c.cash>0?`<button class="item" data-open="cash"><span>Wolne środki</span><span><b class="nb">${money(c.cash,cur)}</b></span></button>`:"";
   const posHtml=cashItem+(c.open.length?c.open.map(x=>{const op=ui["pos:"+x.sym];
     return `<div><button class="item" data-tog="pos:${esc(x.sym)}"><span>${esc(nm(x.sym))} ${op?"▲":"▼"}<br><span class="mu">${esc(x.sym)}, ${fq(x.qty)} × śr. ${money(x.avg,cur)}${x.ccy!==cur?` (${money(x.avgX,x.ccy)})`:""}</span></span><span style="text-align:right">${x.value==null?`<span class="mu">brak kursu</span>`:`<b>${money(x.value,cur)}</b><br>${sg(x.gain,cur)} (${pct(x.cost>0?x.gain/x.cost:NaN)})`}</span></button>
-     ${op?`<div class="sub">${x.value!=null&&x.cost>0&&x.first?retRows(x.gain/x.cost,x.first):""}<div class="g2" style="margin:6px 0"><button class="buy" data-trade="buy" data-sym="${esc(x.sym)}">Kup</button><button class="sell" data-trade="sell" data-sym="${esc(x.sym)}">Sprzedaj</button></div><div class="mu" style="margin:8px 0 4px">Otwarte zakupy (sprzedaż zamyka najstarsze jako pierwsze)</div>${[...x.lots].reverse().map(l=>lotRow(l,x,cur)).join("")}</div>`:""}</div>`}).join(""):(c.cash>0?"":`<p class="mu">Brak otwartych pozycji. Kup pierwszy papier przyciskiem u góry.</p>`));
+     ${op?`<div class="sub">${x.value!=null&&x.cost>0&&x.first?retRows(x.gain/x.cost,x.first):""}<button class="buy" data-trade="buy" data-sym="${esc(x.sym)}" style="width:100%;margin:6px 0">Kup</button><div class="mu" style="margin:8px 0 4px">Otwarte zakupy. Dotknij zakupu, żeby sprzedać go w całości lub części.</div>${[...x.lots].reverse().map(l=>lotRow(l,x,cur)).join("")}</div>`:""}</div>`}).join(""):(c.cash>0?"":`<p class="mu">Brak otwartych pozycji. Kup pierwszy papier przyciskiem u góry.</p>`));
   const allTx=S.tx.filter(t=>t.pid===p.id).sort(desc);
   const histCard=allTx.length?`<button class="ghost" data-tog="hist" style="width:100%;margin-bottom:12px">Historia ruchów (${allTx.length}) ${ui.hist?"▲":"▼"}</button>${ui.hist?`<div class="card">${allTx.map(txItem).join("")}</div>`:""}`:"";
-  const e=S.tx.find(x=>x.id===txEdit)||{type:txType,date:today(),sym:txSym,qty:"",price:"",fee:"",amount:"",fx:"",mg:"",tot:""};
+  if(txLot&&!c.open.some(x=>x.lots.some(l=>l.id===txLot))){txLot=null;if(modal==="tx")modal=null}
+  const lotP=txLot?c.open.find(x=>x.lots.some(l=>l.id===txLot)):null,lotX=lotP?lotP.lots.find(l=>l.id===txLot):null,isLot=!!lotX;
+  const e={type:isLot?"sell":txType==="sell"?"buy":txType,date:today(),sym:isLot?lotP.sym:txSym};
   const cash=e.type==="div"||e.type==="fee",v=x=>x===""||x==null||x===0?"":String(x).replace(".",","),X=ccyOf(e.sym)||cur,diff=X!==cur;
   const list=Object.keys(quotes).filter(k=>!/^CURRENCY:|^PPK/i.test(k)).sort((a,b)=>nm(a).localeCompare(nm(b)));
-  if(e.sym&&!list.includes(e.sym))list.unshift(e.sym);
   const rtNow=diff&&rt(X)&&rt(cur)?Math.round(rt(X)/rt(cur)*1e4)/1e4:"";
-  const pre=!txEdit&&!!txSym&&(e.type==="buy"||e.type==="sell"),held=c.open.find(x=>x.sym===e.sym);
-  const title=txEdit?"Edytuj ruch":e.type==="buy"?"Kup":e.type==="sell"?"Sprzedaj":"Dywidenda lub opłata",tcol=!txEdit&&e.type==="buy"?"var(--buy)":!txEdit&&e.type==="sell"?"var(--sell)":"inherit";
-  const tCtl=txEdit?`<div><label>Rodzaj</label><select id="t-type">${Object.keys(TL).map(k=>`<option value="${k}"${k===e.type?" selected":""}>${TL[k]}</option>`).join("")}</select></div>`:(cash?`<div><label>Rodzaj</label><select id="t-type"><option value="div"${e.type==="div"?" selected":""}>Dywidenda</option><option value="fee"${e.type==="fee"?" selected":""}>Opłata</option></select></div>`:`<input type="hidden" id="t-type" value="${e.type}">`);
-  const symCtl=pre?`<input type="hidden" id="t-sym" value="${esc(e.sym)}"><div class="mu" style="margin:2px 0 10px"><b style="color:var(--tx)">${esc(nm(e.sym))}</b> (${esc(e.sym)})${held?`<br>Masz: ${fq(held.qty)} szt., średnia cena ${money(held.avg,cur)}`:""}</div>`:`<label>Papier</label><select id="t-sym"><option value="">${e.type==="fee"?"(opłata całego portfela)":"wybierz papier"}</option>${list.map(k=>`<option value="${esc(k)}"${k===e.sym?" selected":""}>${esc(nm(k))} (${esc(k)})</option>`).join("")}</select>`;
-  const adjCtl=!txEdit&&p.cash!=null?`<label class="chk"><input type="checkbox" id="t-adj" checked>Zaktualizuj wolne środki</label>`:"";
-  const subBtn=`<button class="${!txEdit&&e.type==="buy"?"buy":!txEdit&&e.type==="sell"?"sell":""}" data-txsave style="width:100%">${txEdit?"Zapisz zmiany":e.type==="buy"?"Zapisz zakup":e.type==="sell"?"Zapisz sprzedaż":"Zapisz"}</button>`;
-  const txForm=`<div class="card"><b style="color:${tcol};font-size:18px">${title}</b><p class="mu">Portfel w ${esc(cur)}. Data może być wsteczna.</p>
-   <div class="${tCtl.startsWith("<input")?"":"g2"}">${tCtl}<div><label>Data</label><input id="t-date" type="date" value="${esc(e.date)}"></div></div>
+  const pre=isLot||(!!txSym&&e.type==="buy"),held=c.open.find(x=>x.sym===e.sym);
+  const title=isLot?"Sprzedaj: "+nm(e.sym):e.type==="buy"?"Kup":"Dywidenda lub opłata",tcol=isLot?"var(--sell)":e.type==="buy"?"var(--buy)":"inherit";
+  const tCtl=cash?`<div><label>Rodzaj</label><select id="t-type"><option value="div"${e.type==="div"?" selected":""}>Dywidenda</option><option value="fee"${e.type==="fee"?" selected":""}>Opłata</option></select></div>`:`<input type="hidden" id="t-type" value="${e.type}">`;
+  const symCtl=pre?`<input type="hidden" id="t-sym" value="${esc(e.sym)}">${isLot?`<div class="mu" style="margin:2px 0 10px">Zakup z ${esc(lotX.date)}: <b style="color:var(--tx)">${fq(lotX.qty)} szt.</b> po ${money(lotX.cost/lotX.qty,cur)}<br>Teraz ${lotX.value==null?"brak kursu":money(lotX.value,cur)+", wynik "+sg(lotX.gain,cur)+" "+pct(lotX.cost>0?lotX.gain/lotX.cost:NaN)}</div><button type="button" class="ghost" data-lotall data-q="${lotX.qty}" style="width:100%;margin:0 0 10px">Sprzedaj całość (${fq(lotX.qty)} szt.)</button>`:`<div class="mu" style="margin:2px 0 10px"><b style="color:var(--tx)">${esc(nm(e.sym))}</b> (${esc(e.sym)})${held?`<br>Masz: ${fq(held.qty)} szt., średnia cena ${money(held.avg,cur)}`:""}</div>`}`:`<label>Papier</label><select id="t-sym"><option value="">wybierz papier</option>${list.map(k=>`<option value="${esc(k)}"${k===e.sym?" selected":""}>${esc(nm(k))} (${esc(k)})</option>`).join("")}</select>`;
+  const adjCtl=p.cash!=null?`<label class="chk"><input type="checkbox" id="t-adj" checked>Zaktualizuj wolne środki</label>`:"";
+  const subBtn=`<button class="${isLot?"sell":e.type==="buy"?"buy":""}" data-txsave style="width:100%">${isLot?"Zapisz sprzedaż":e.type==="buy"?"Zapisz zakup":"Zapisz"}</button>`;
+  const txForm=`<div class="card"><b style="color:${tcol};font-size:18px">${esc(title)}</b><p class="mu">Portfel w ${esc(cur)}. Data może być wsteczna.</p>
+   <div class="${cash?"g2":""}">${tCtl}<div><label>Data</label><input id="t-date" type="date" value="${esc(e.date)}"></div></div>
    ${symCtl}
-   <div id="t-trade" style="display:${cash?"none":""}"><div class="g2"><div><label>Ilość</label><input id="t-qty" inputmode="decimal" value="${v(e.qty)}"></div><div><label id="t-pl">Cena za sztukę (${esc(X)})</label><input id="t-price" inputmode="decimal" value="${v(e.price)}"></div></div>
-   <div id="t-fxbox" style="display:${diff&&!cash?"":"none"}"><div class="g2"><div><label id="t-fxl">Kurs ${esc(X)}/${esc(cur)} z dnia ruchu</label><input id="t-fx" inputmode="decimal" placeholder="${rtNow?"dziś "+String(rtNow).replace(".",","):""}" value="${v(e.fx&&Math.abs(e.fx-1)>1e-7?e.fx:"")}"></div>
-   <div><label>Marża wymiany (%)</label><input id="t-mg" inputmode="decimal" value="${v(e.mg)}"></div></div>
-   <label>Kwota w ${esc(cur)} (opcjonalnie, zamiast przeliczania)</label><input id="t-tot" inputmode="decimal" value="${v(e.tot)}"><p class="mu" id="t-prev"></p></div>
-   <label>Prowizja w ${esc(cur)} (opcjonalnie)</label><input id="t-fee" inputmode="decimal" value="${v(e.fee)}"></div>
-   <div id="t-cash" style="display:${cash?"":"none"}"><label>Kwota w ${esc(cur)} (dywidenda netto albo opłata)</label><input id="t-amount" inputmode="decimal" value="${v(e.amount)}"></div>
-   ${adjCtl}${subBtn}${txEdit?`<p><button class="danger" data-txdel>Usuń ten ruch</button></p>`:""}</div>`;
+   <div id="t-trade" style="display:${cash?"none":""}"><div class="g2"><div><label>Ilość</label><input id="t-qty" inputmode="decimal"></div><div><label id="t-pl">Cena za sztukę (${esc(X)})</label><input id="t-price" inputmode="decimal" placeholder="${isLot&&lotP&&!isNaN(lotP.price)?"teraz "+String(lotP.price).replace(".",","):""}"></div></div>
+   <div id="t-fxbox" style="display:${diff&&!cash?"":"none"}"><div class="g2"><div><label id="t-fxl">Kurs ${esc(X)}/${esc(cur)} z dnia ruchu</label><input id="t-fx" inputmode="decimal" placeholder="${rtNow?"dziś "+String(rtNow).replace(".",","):""}"></div>
+   <div><label>Marża wymiany (%)</label><input id="t-mg" inputmode="decimal"></div></div>
+   <label>Kwota w ${esc(cur)} (opcjonalnie, zamiast przeliczania)</label><input id="t-tot" inputmode="decimal"><p class="mu" id="t-prev"></p></div>
+   <label>Prowizja w ${esc(cur)} (opcjonalnie)</label><input id="t-fee" inputmode="decimal"></div>
+   <div id="t-cash" style="display:${cash?"":"none"}"><label>Kwota w ${esc(cur)} (dywidenda netto albo opłata)</label><input id="t-amount" inputmode="decimal"></div>
+   ${adjCtl}${subBtn}${isLot?`<p><button class="danger" data-txdel>Usuń ten zakup (pomyłka)</button></p>`:""}</div>`;
   return top+depList()+sel+head+`<div class="card"><b>Pozycje</b>${posHtml}</div>`+histCard+`<p><button class="danger" data-delpf>Usuń ten portfel</button></p>`+mod+(modal==="tx"?sheet(txForm):"")}
 
 document.addEventListener("change",e=>{
-  if(e.target.matches("[data-pfsel]")){pid=e.target.value;txEdit=null;render()}
+  if(e.target.matches("[data-pfsel]")){pid=e.target.value;render()}
   if(e.target.id==="t-type"){const c=e.target.value==="div"||e.target.value==="fee";$("#t-trade").style.display=c?"none":"";$("#t-cash").style.display=c?"":"none"}});
 
 document.addEventListener("click",e=>{
-  const t=e.target.closest("[data-pfgo],[data-addpf],[data-delpf],[data-txsave],[data-txedit],[data-txdel],[data-txcancel]");if(!t)return;const d=t.dataset;
-  if(d.pfgo){pid=d.pfgo;txEdit=null;render()}
+  const t=e.target.closest("[data-pfgo],[data-addpf],[data-delpf],[data-txsave],[data-txd],[data-lot],[data-lotall],[data-txdel]");if(!t)return;const d=t.dataset;
+  if(d.pfgo){pid=d.pfgo;render()}
   else if("addpf" in d){const name=$("#p-name").value.trim();if(!name){toast("Wpisz nazwę portfela.");return}
     const id=String(Date.now());S.pf=[...S.pf,{id,name,owner:$("#p-owner").value,cur:$("#p-cur").value}];pid=id;save()}
   else if("delpf" in d){if(S.tx.some(x=>x.pid===pid)){toast("Ten portfel ma ruchy. Najpierw usuń je z historii.");return}
     if(confirm("Usunąć ten pusty portfel?")){S.pf=S.pf.filter(x=>x.id!==pid);pid="all";save()}}
-  else if(d.txedit){txEdit=d.txedit;const tx0=S.tx.find(x=>x.id===d.txedit);if(tx0)pid=tx0.pid;modal="tx";render()}
-  else if("txcancel" in d){txEdit=null;render()}
-  else if("txdel" in d){if(confirm("Usunąć ten ruch?")){S.tx=S.tx.filter(x=>x.id!==txEdit);txEdit=null;save()}}
+  else if(d.txd){txDet=d.txd;txLot=null;modal="txd";render()}
+  else if(d.lot){txLot=d.lot;txDet=null;txType="sell";txSym="";modal="tx";render()}
+  else if("lotall" in d){const q=$("#t-qty");q.value=String(d.q).replace(".",",");q.dispatchEvent(new Event("input",{bubbles:true}))}
+  else if("txdel" in d){const id=txDet||txLot,t0=S.tx.find(x=>x.id===id);if(!t0)return;const n=S.tx.filter(x=>x.lot===id).length;
+    if(!confirm(n?"Usunąć ten zakup razem z "+n+" powiązanymi sprzedażami?":"Usunąć ten ruch?"))return;
+    S.tx=S.tx.filter(x=>x.id!==id&&x.lot!==id);txDet=null;txLot=null;save()}
   else if("txsave" in d){
     const type=$("#t-type").value,date=$("#t-date").value,sym=$("#t-sym").value.trim().toUpperCase(),pf=S.pf.find(x=>x.id===pid),cur=pf.cur;
     const qty=num($("#t-qty").value),price=num($("#t-price").value),fee=num($("#t-fee").value)||0,amount=num($("#t-amount").value);
@@ -398,11 +415,15 @@ document.addEventListener("click",e=>{
     const trade=type==="buy"||type==="sell",X=ccyOf(sym),diff=!!X&&X!==cur;
     if(!date||((trade||type==="div")&&!sym)||(trade&&!(qty>0&&price>=0))||(!trade&&!(amount>0))){toast("Uzupełnij datę, papier oraz ilość i cenę (zakup, sprzedaż) albo kwotę (dywidenda, opłata).");return}
     if(trade&&diff&&!(fx>0||tot>0)){toast("Ten papier jest w "+X+", a portfel w "+cur+". Podaj kurs "+X+"/"+cur+" z dnia ruchu albo całkowitą kwotę w "+cur+".");return}
-    const rec={id:txEdit||String(Date.now()),pid,type,date,sym,qty:trade?qty:0,price:trade?price:0,fee:trade?fee:0,amount:trade?0:amount,fx:trade&&diff&&fx>0?fx:1,mg:trade&&diff?mg:0,tot:trade&&diff&&tot>0?tot:0};
+    if(txLot){const P0=calc(pf).open.find(x=>x.sym===sym),l0=P0&&P0.lots.find(l=>l.id===txLot);
+      if(!l0){toast("Nie znaleziono tego zakupu.");return}
+      if(qty>l0.qty+1e-9){toast("Z tego zakupu zostało tylko "+fq(l0.qty)+" szt.");return}
+      if(date<l0.date){toast("Data sprzedaży nie może być wcześniejsza niż data zakupu ("+l0.date+").");return}}
+    const rec={id:String(Date.now()),pid,type,date,sym,qty:trade?qty:0,price:trade?price:0,fee:trade?fee:0,amount:trade?0:amount,fx:trade&&diff&&fx>0?fx:1,mg:trade&&diff?mg:0,tot:trade&&diff&&tot>0?tot:0,...(txLot?{lot:txLot}:{})};
     const adj=$("#t-adj");
-    if(!txEdit&&adj&&adj.checked){const gross=rec.tot>0?rec.tot:rec.qty*rec.price*effFx(rec),dl=type==="buy"?-(gross+rec.fee):type==="sell"?gross-rec.fee:type==="div"?rec.amount:-rec.amount;
+    if(adj&&adj.checked){const gross=rec.tot>0?rec.tot:rec.qty*rec.price*effFx(rec),dl=type==="buy"?-(gross+rec.fee):type==="sell"?gross-rec.fee:type==="div"?rec.amount:-rec.amount;
       S.pf=S.pf.map(x=>x.id===pid?{...x,cash:Math.max(0,(x.cash||0)+dl)}:x)}
-    S.tx=txEdit?S.tx.map(x=>x.id===txEdit?rec:x):[...S.tx,rec];txEdit=null;save()}});
+    S.tx=[...S.tx,rec];txLot=null;save()}});
 
 const BT={EDO:{y:10,cap:1,infl:1,fee:3},ROD:{y:12,cap:1,infl:1,fee:3},COI:{y:4,cap:0,infl:1,fee:2},ROS:{y:6,cap:0,infl:1,fee:2},TOS:{y:3,cap:1,infl:0,fee:1},DOR:{y:2,cap:0,infl:0,fee:0.7,mon:1},ROR:{y:1,cap:0,infl:0,fee:0.5,mon:1},OTS:{y:0.25,cap:0,infl:0,fee:0}};
 const dAddM=(x,m)=>{const d=D(x);d.setMonth(d.getMonth()+m);return d};
@@ -567,12 +588,12 @@ const fxSync=()=>{const sel=$("#t-sym"),box=$("#t-fxbox"),p=S.pf.find(x=>x.id===
 document.addEventListener("input",e=>{if(["t-qty","t-price","t-fx","t-mg","t-tot"].includes(e.target.id))fxSync()});
 document.addEventListener("change",e=>{if(["t-sym","t-type"].includes(e.target.id))fxSync()});
 document.addEventListener("click",e=>{
-  if(e.target.classList&&e.target.classList.contains("ov")){modal=null;editId=txEdit=bEdit=peEdit=depEdit=bdepEdit=null;render();return}
+  if(e.target.classList&&e.target.classList.contains("ov")){modal=null;editId=txLot=txDet=bEdit=peEdit=depEdit=bdepEdit=null;render();return}
   const t=e.target.closest("[data-open],[data-close],[data-tog],[data-trade],[data-cashsave],[data-cpimiss],[data-bpaid],[data-ppadd],[data-ppesave],[data-ppfirst],[data-ppauto],[data-depsave],[data-depedit],[data-depdel],[data-bdepsave],[data-bdepedit],[data-bdepdel]");if(!t)return;const d=t.dataset;
-  if("close" in d){modal=null;editId=txEdit=bEdit=peEdit=depEdit=bdepEdit=null;render()}
-  else if(d.open){modal=d.open;editId=txEdit=bEdit=peEdit=depEdit=bdepEdit=null;txSym="";cpiKey="";render()}
+  if("close" in d){modal=null;editId=txLot=txDet=bEdit=peEdit=depEdit=bdepEdit=null;render()}
+  else if(d.open){modal=d.open;editId=txLot=txDet=bEdit=peEdit=depEdit=bdepEdit=null;txSym="";cpiKey="";render()}
   else if(d.tog){ui[d.tog]=!ui[d.tog];render()}
-  else if(d.trade){txType=d.trade;txSym=d.sym||"";txEdit=null;modal="tx";render()}
+  else if(d.trade){txType=d.trade;txSym=d.sym||"";txLot=null;txDet=null;modal="tx";render()}
   else if("cashsave" in d){const id=$("#fc-pf").value,a=num($("#fc-amount").value);if(!(a>=0)){toast("Wpisz saldo wolnych środków (0 lub więcej).");return}S.pf=S.pf.map(x=>x.id===id?{...x,cash:a}:x);save()}
   else if(d.cpimiss){cpiKey=d.cpimiss;modal="cpi";render()}
   else if("ppauto" in d){S.ppk={...S.ppk,override:false};save()}
